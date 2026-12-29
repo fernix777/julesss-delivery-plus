@@ -5,6 +5,7 @@ import { createServer as createViteServer } from "vite";
 import dns from "dns";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
+import { checkDb } from "./server/db";
 
 
 dotenv.config();
@@ -732,8 +733,14 @@ No agregues markdown adicional, explicaciones por fuera del JSON, ni barras inve
   });
 
   // Simple API health check
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", serverMode: "Full-Stack Express + Vite Integration" });
+  app.get("/api/health", async (req, res) => {
+    const database = await checkDb();
+    const healthy = database.status !== "error";
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? "ok" : "degraded",
+      serverMode: "Full-Stack Express + Vite Integration",
+      database,
+    });
   });
 
   // Apply Vite middlewares in development
